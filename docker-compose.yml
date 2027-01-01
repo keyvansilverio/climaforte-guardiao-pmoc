@@ -1,0 +1,49 @@
+services:
+  guardiao-pmoc:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: climaforte-guardiao-pmoc:latest
+    container_name: climaforte-guardiao-pmoc
+    restart: unless-stopped
+    ports:
+      # Localmente escuta em 0.0.0.0:8000; na OCI com Caddy, setup.sh define LISTEN_ADDR=127.0.0.1
+      - "${LISTEN_ADDR:-0.0.0.0}:${PORT:-8000}:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DB_PATH: /app/data/db/guardiao_pmoc.db
+      PORT: "8000"
+      LLM_MODEL: ${LLM_MODEL:-claude-sonnet-4-5}
+      ZERO_DATA_RETENTION: ${ZERO_DATA_RETENTION:-true}
+      IPCA_ANNUAL_RATE: ${IPCA_ANNUAL_RATE:-0.051}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8000,http://localhost:5173}
+    volumes:
+      - guardiao_data:/app/data/db
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 768M
+        reservations:
+          cpus: "0.25"
+          memory: 256M
+
+volumes:
+  guardiao_data:
+    name: guardiao_data

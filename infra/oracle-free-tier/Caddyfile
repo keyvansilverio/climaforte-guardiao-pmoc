@@ -1,0 +1,30 @@
+# ==============================================================================
+# Caddyfile — Reverse Proxy com HTTPS automático (Let's Encrypt)
+# Encaminha tráfego externo (80/443) para FastAPI/Uvicorn em 127.0.0.1:8000
+# ==============================================================================
+
+{$DOMAIN_NAME:localhost} {
+	encode zstd gzip
+
+	# Limite seguro de upload para PDFs de contratos PMOC
+	request_body {
+		max_size 25MB
+	}
+
+	# Cabeçalhos defensivos de segurança HTTP
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	reverse_proxy 127.0.0.1:8000 {
+		header_up Host {host}
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}
