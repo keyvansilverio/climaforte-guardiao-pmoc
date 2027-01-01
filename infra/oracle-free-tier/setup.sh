@@ -25,13 +25,14 @@ fi
 
 log "1/7 — Atualizando pacotes base e dependências..."
 apt-get update -y
+# Nota: imagens Ubuntu 24.04 da OCI já trazem `iptables-persistent` (que conflita com `ufw`).
+# Mantemos `iptables-persistent` e gerenciamos as regras de firewall diretamente via `iptables`.
 apt-get install -y \
   ca-certificates \
   curl \
   git \
   gnupg \
   lsb-release \
-  ufw \
   iptables-persistent \
   cron \
   gzip
@@ -94,9 +95,9 @@ else
 fi
 
 # ------------------------------------------------------------------------------
-# 4. Firewall: OCI iptables quirk + UFW (SOMENTE 22, 80 e 443 abertas)
+# 4. Firewall: OCI iptables (SOMENTE 22, 80 e 443 abertas; demais rejeitadas)
 # ------------------------------------------------------------------------------
-log "4/7 — Configurando iptables (OCI quirk) e UFW..."
+log "4/7 — Configurando iptables (OCI Ubuntu 24.04)..."
 
 # Imagens Ubuntu da OCI incluem uma regra `REJECT --reject-with icmp-host-prohibited`
 # na chain INPUT que bloqueia portas 80/443 mesmo quando liberadas na Security List.
@@ -118,14 +119,6 @@ insert_iptables_before_reject 22
 insert_iptables_before_reject 80
 insert_iptables_before_reject 443
 netfilter-persistent save || true
-
-# Configura UFW mantendo tudo fechado exceto SSH, HTTP e HTTPS
-ufw default deny incoming
-ufw default allow outgoing
-ufw allow 22/tcp comment 'SSH'
-ufw allow 80/tcp comment 'HTTP Caddy ACME/Redirect'
-ufw allow 443/tcp comment 'HTTPS Caddy'
-ufw --force enable
 
 # ------------------------------------------------------------------------------
 # 5. Clone / Atualização do Repositório e Deploy com Docker Compose
