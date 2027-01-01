@@ -1,20 +1,39 @@
+variable "oci_auth" {
+  description = "Modo de autenticação do provider OCI: 'SecurityToken' (sessão OCI CLI via browser) ou 'ApiKey' (chave API permanente)"
+  type        = string
+  default     = "SecurityToken"
+
+  validation {
+    condition     = contains(["SecurityToken", "ApiKey"], var.oci_auth)
+    error_message = "oci_auth deve ser 'SecurityToken' ou 'ApiKey'."
+  }
+}
+
+variable "oci_config_profile" {
+  description = "Nome do perfil em ~/.oci/config quando oci_auth = 'SecurityToken' (ex.: DEFAULT ou compara-food)"
+  type        = string
+  default     = "DEFAULT"
+}
+
 variable "tenancy_ocid" {
   description = "OCID do Tenancy na Oracle Cloud (Profile -> Tenancy)"
   type        = string
 }
 
 variable "user_ocid" {
-  description = "OCID do Usuário OCI para autenticação da API"
+  description = "OCID do Usuário OCI (obrigatório apenas quando oci_auth = 'ApiKey')"
   type        = string
+  default     = ""
 }
 
 variable "fingerprint" {
-  description = "Fingerprint da chave API registrada no usuário OCI"
+  description = "Fingerprint da chave API registrada no usuário OCI (obrigatório apenas quando oci_auth = 'ApiKey')"
   type        = string
+  default     = ""
 }
 
 variable "private_key_path" {
-  description = "Caminho local para a chave privada PEM da API OCI (ex.: ~/.oci/oci_api_key.pem)"
+  description = "Caminho local para a chave privada PEM da API OCI (usado apenas quando oci_auth = 'ApiKey')"
   type        = string
   default     = "~/.oci/oci_api_key.pem"
 }

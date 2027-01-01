@@ -10,11 +10,13 @@ terraform {
 }
 
 provider "oci" {
-  tenancy_ocid     = var.tenancy_ocid
-  user_ocid        = var.user_ocid
-  fingerprint      = var.fingerprint
-  private_key_path = pathexpand(var.private_key_path)
-  region           = var.region
+  auth                = var.oci_auth
+  config_file_profile = var.oci_auth == "SecurityToken" ? var.oci_config_profile : null
+  tenancy_ocid        = var.tenancy_ocid
+  user_ocid           = var.oci_auth == "ApiKey" ? var.user_ocid : null
+  fingerprint         = var.oci_auth == "ApiKey" ? var.fingerprint : null
+  private_key_path    = var.oci_auth == "ApiKey" ? pathexpand(var.private_key_path) : null
+  region              = var.region
 }
 
 # ------------------------------------------------------------------------------

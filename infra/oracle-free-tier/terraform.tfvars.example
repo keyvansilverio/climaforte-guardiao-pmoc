@@ -1,39 +1,38 @@
 # ==============================================================================
-# Oracle Cloud Always Free — Exemplo de variáveis Terraform
-# Copie para `terraform.tfvars` (NUNCA versione `terraform.tfvars` no Git!)
+# Exemplo de variáveis para Oracle Cloud Always Free
+# Copie para `terraform.tfvars` (ignorado pelo Git) e preencha seus valores.
 # ==============================================================================
 
-# Credenciais da API OCI (Console OCI -> Profile -> My Profile -> API Keys)
-tenancy_ocid     = "ocid1.tenancy.oc1..xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-user_ocid        = "ocid1.user.oc1..xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-fingerprint      = "aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"
-private_key_path = "~/.oci/oci_api_key.pem"
+# --- Autenticação OCI (escolha SecurityToken OU ApiKey) ---
+# Opção A (Recomendada c/ OCI CLI): rode `oci session authenticate --profile-name <perfil> --region <regiao>`
+oci_auth           = "SecurityToken"
+oci_config_profile = "DEFAULT"
 
-# Região OCI (ex.: sa-saopaulo-1, sa-vinhedo-1, us-ashburn-1)
-region = "sa-saopaulo-1"
+# Opção B (Chave API permanente — altere oci_auth = "ApiKey" e preencha abaixo):
+# oci_auth         = "ApiKey"
+# user_ocid        = "ocid1.user.oc1..xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+# fingerprint      = "aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99"
+# private_key_path = "~/.oci/oci_api_key.pem"
 
-# Compartment OCID (pode usar o mesmo OCID do Tenancy para o root compartment)
-compartment_ocid = "ocid1.compartment.oc1..xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+tenancy_ocid     = "ocid1.tenancy.oc1..xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+compartment_ocid = "ocid1.tenancy.oc1..xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+region           = "us-ashburn-1"
 
-# Chave pública SSH que será injetada no usuário `ubuntu` da VM
+# --- Acesso SSH (restrinja ao seu IP público: curl -4 -s https://ifconfig.me) ---
 ssh_public_key_path = "~/.ssh/id_ed25519.pub"
+ssh_allowed_cidr    = "203.0.113.10/32"
 
-# SEGURANÇA: restrinja o SSH ao seu IP público (descubra com: curl -s ifconfig.me)
-ssh_allowed_cidr = "203.0.113.10/32"
+# --- Shape Always Free ---
+# Opção 1 (Recomendada): VM.Standard.A1.Flex (Ampere ARM — até 4 OCPU / 24 GB RAM Always Free)
+# Opção 2 (Fallback x86): VM.Standard.E2.1.Micro (AMD x86 — 1 OCPU / 1 GB RAM Always Free)
+instance_shape            = "VM.Standard.A1.Flex"
+ocpus                     = 2
+memory_in_gbs             = 12
+ubuntu_version            = "24.04"
+availability_domain_index = 1
 
-# Shape Always Free:
-# - Recomendado: "VM.Standard.A1.Flex" (Ampere ARM — até 4 OCPU / 24 GB RAM grátis)
-# - Alternativa: "VM.Standard.E2.1.Micro" (AMD x86 — 1/8 OCPU / 1 GB RAM grátis)
-instance_shape = "VM.Standard.A1.Flex"
-ocpus          = 2
-memory_in_gbs  = 12
-
-# Versão do Canonical Ubuntu ("24.04" ou "22.04")
-ubuntu_version = "24.04"
-
-# Repositório Git do MVP (HTTPS)
-repo_url = "https://github.com/<seu-usuario>/climaforte-guardiao-pmoc.git"
-
-# Domínio apontado (registro DNS A) para o IP público da VM para HTTPS automático (Let's Encrypt).
-# Deixe "localhost" se ainda não tiver domínio configurado (Caddy aceitará HTTP na porta 80).
-domain_name = "guardiao.climaforte.com.br"
+# --- Aplicação ---
+repo_url    = "https://github.com/keyvansilverio/climaforte-guardiao-pmoc.git"
+# Informe seu domínio (ex.: "guardiao.climaforte.com.br") para HTTPS automático via Caddy,
+# ou deixe "localhost" para acesso inicial por HTTP direto no IP público da VM.
+domain_name = "localhost"

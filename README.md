@@ -1,135 +1,315 @@
-# Guardião de Contratos PMOC — ClimaForte
+# Guardião de Contratos PMOC — ClimaForte Engenharia
 
-MVP web de auditoria contratual e proteção de receita para operações B2B de manutenção HVAC/PMOC, desenhado para estancar o vazamento recorrente de **~R$ 84.000/mês** na ClimaForte sem alterar o ERP Protheus e sem colocar em risco a conta comercial de WhatsApp.
+> **MVP Full-Stack de IA Aplicada (Forward Deployed Engineering)** para auditoria contratual e proteção de receita em operações B2B de climatização comercial/industrial (HVAC/PMOC). Projetado para estancar **~R$ 84.000/mês (> R$ 1 milhão/ano)** em vazamento recorrente de margem — com **payback < 1 semana**, **zero escrita no ERP TOTVS Protheus**, **zero risco de banimento no WhatsApp** e **custo de infraestrutura R$ 0 na Oracle Cloud Always Free**.
 
----
-
-## 1. Contexto do MVP ClimaForte
-
-### O Problema (~R$ 84.000/mês em vazamento recorrente)
-
-| Frente de Vazamento | Impacto Mensal Estimado | Causa Raiz |
-| --- | ---: | --- |
-| **Peças, serviços e visitas fora de contrato** | **~R$ 67.500/mês** | Peças excluídas em cláusula (compressores, placas inversoras/eletrônicas, válvulas de expansão, gás acima da cota), danos causados por terceiros/obras, máquinas fora do Anexo e franquias mensais excedidas executadas sem faturamento extra. |
-| **Reajustes de IPCA atrasados** | **~R$ 16.500/mês** | **24 contratos ativos** com 1 ou 2 ciclos anuais de reajuste IPCA (5,1% a.a.) vencidos e não aplicados na fatura recorrente. |
-| **Total recuperável mapeado** | **~R$ 84.000/mês** | **> R$ 1 milhão/ano** em margem operacional recuperável com governança contratual. |
-
-### As 4 Telas do MVP
-
-1. **Visão Executiva (Beto — CEO):** KPIs em linguagem de negócio (sem jargão técnico), breakdown por categoria de vazamento, projeção de recuperação em 30 e 60 dias, selo de modo (`Modo Local (Mock)` vs. `IA Conectada`) e exportação em 1 clique (**Relatório Executivo HTML/PDF**, **CSV** e **Planilha Offline `.xlsx`**).
-2. **Consulta Rápida PMOC (Vanessa — Atendimento):** busca instantânea por cliente ou CNPJ com **semáforo de cobertura** (🟢 Coberto / 🟡 Atenção / 🔴 Fora de Cobertura ou Franquia Estourada), medidor de franquia mensal de visitas, lista de equipamentos/tags do Anexo e botão **"Copiar texto de orçamento para WhatsApp"**.
-3. **Fila de Aprovação Jurídica (Dra. Helena — Jurídico):** revisão humana obrigatória de contratos extraídos de PDF com citações de página e cláusula original, alerta de baixa confiança para PDFs escaneados, upload de novo contrato PDF com remoção automática de PII e edição/aprovação inline.
-4. **Auditor de OS & Reajustes IPCA (Lucas & Cláudia — Financeiro):**
-   - **Auditor de OS (Auvo):** fila filtrável de Ordens de Serviço com cobrança extra devida, motivo/cláusula, valor faturável estimado, funil de faturamento (`Pendente` → `Orçamento Enviado` → `Aprovado Cliente` → `Faturado`), re-auditoria em lote e simulador de nova OS.
-   - **Reajustes IPCA:** painel dos 24 contratos atrasados + vencimentos dos próximos 30 dias com cálculo composto, ganho mensal estimado, marcação de notificação e exportação CSV/XLSX.
-
-> Documentação detalhada da arquitetura híbrida e endpoints REST em [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+[![CI — Guardião PMOC](https://github.com/keyvansilverio/climaforte-guardiao-pmoc/actions/workflows/ci.yml/badge.svg)](https://github.com/keyvansilverio/climaforte-guardiao-pmoc/actions/workflows/ci.yml)
 
 ---
 
-## 2. Como Rodar Localmente
+## Sumário
 
-### Opção A — Com Docker (Recomendado — 1 comando)
+1. [Contexto de Negócio & Estudo de Caso](#1-contexto-de-negócio--estudo-de-caso)
+2. [Arquitetura do Sistema (Diagramas)](#2-arquitetura-do-sistema-diagramas)
+3. [As 4 Visões do Dashboard](#3-as-4-visões-do-dashboard)
+4. [Stack Tecnológica & Estrutura do Repositório](#4-stack-tecnológica--estrutura-do-repositório)
+5. [Referência da API REST (OpenAPI)](#5-referência-da-api-rest-openapi)
+6. [Como Rodar Localmente (Docker e Nativo)](#6-como-rodar-localmente-docker-e-nativo)
+7. [Modo Local (Mock) vs. Modo IA Conectada (Zero Data Retention)](#7-modo-local-mock-vs-modo-ia-conectada-zero-data-retention)
+8. [Deploy na Oracle Cloud Always Free (Terraform + Caddy)](#8-deploy-na-oracle-cloud-always-free-terraform--caddy)
+9. [Testes Automatizados & CI/CD](#9-testes-automatizados--cicd)
+10. [Governança, Segurança & LGPD](#10-governança-segurança--lgpd)
 
-Compatível nativamente com **ARM64 (Apple Silicon M1–M4 / Oracle Ampere)** e **AMD64 (x86_64)**.
+---
+
+## 1. Contexto de Negócio & Estudo de Caso
+
+A **ClimaForte Engenharia & Climatização Ltda.** (faturamento de **R$ 2,8M/mês** | **R$ 33,6M/ano**, 78 funcionários, 185 contratos ativos de PMOC) cresceu 22% em um ano, mas viu sua margem líquida cair de **11,5% para 4,8%** (~R$ 188k/mês evaporados). Um diagnóstico inter-áreas reconciliado com a DRE desmontou pistas falsas (Marketing, cobre e "corpo mole") e mapeou **R$ 179k/mês** em vazamentos reais — liderados pela linha de contratos PMOC:
+
+| Frente do Vazamento #1 (MVP) | Perda Mensal Mapeada | Impacto Anual | Causa Raiz Operacional |
+| --- | ---: | ---: | --- |
+| **Peças, serviços e visitas fora de contrato** | **R$ 67.501,50/mês** | R$ 810.018/ano | Regras de cobertura presas em 275 PDFs no SharePoint (35% escaneados); Atendimento usa planilha estática ("Sim/Não") e abre OS como `Contrato PMOC`; Faturamento não cobra sem aprovação prévia. |
+| **Reajustes de IPCA atrasados (24 contratos)** | **R$ 16.498,01/mês** | R$ 197.976/ano | 15 contratos com 1 ciclo atrasado (5,1%) + 9 contratos com 2 ciclos compostos (~10,46%) renovaram tacitamente sem alerta do Jurídico ao Financeiro. |
+| **Total atacado pelo MVP** | **R$ 83.999,51/mês** | **R$ 1.007.994/ano** | **Meta 30 dias:** ~R$ 47k–50k/mês recuperados • **Meta 60 dias:** ~R$ 72k–76k/mês • **Payback:** < 1 semana. |
+
+---
+
+## 2. Arquitetura do Sistema (Diagramas)
+
+### 2.1. Arquitetura End-to-End & Fluxo de Dados
+
+```mermaid
+flowchart LR
+    subgraph FONTES["Fontes Operacionais (Somente Leitura)"]
+        SP["SharePoint Jurídico\n(PDFs nativos + escaneados)"]
+        AUVO["Ordens de Serviço Auvo\n(Texto livre de campo)"]
+    end
+
+    subgraph CORE["Guardião de Contratos PMOC (Container Único)"]
+        EXT["Extrator de PDF\n(Claude API ZDR ou pypdf Mock)\n+ Scrubbing PII (LGPD)"]
+        DB[("SQLite\n(SQLAlchemy 2.0)\nContratos + OS")]
+        AUD["Motor Híbrido de Auditoria\nCamada 1: Regras Determinísticas\nCamada 2: Análise de Texto Livre"]
+        EXP["Exportadores\nHTML/PDF • CSV BOM • XLSX Offline"]
+        API["FastAPI REST API\n+ Static SPA Server (:8000)"]
+    end
+
+    subgraph USUARIOS["4 Perfis de Uso (Zero Atrito)"]
+        BETO["Beto (CEO)\nVisão Executiva & KPIs"]
+        VANESSA["Vanessa (Atendimento)\nConsulta 3s + Copiar WhatsApp"]
+        HELENA["Dra. Helena (Jurídico)\nValidação Humana & Citações"]
+        FIN["Lucas & Cláudia (Financeiro)\nFila Faturável & 24 IPCAs"]
+    end
+
+    subgraph LEGADO["Sistemas Legados Intactos"]
+        PROTHEUS["TOTVS Protheus\n(ZERO escrita direta)"]
+        WPP["WhatsApp Comercial\n(Human-in-the-loop — Zero bot)"]
+    end
+
+    SP --> EXT
+    EXT -->|"status: PENDENTE_JURIDICO"| DB
+    AUVO --> AUD
+    DB <--> AUD
+    DB <--> API
+    AUD --> API
+    API --> EXP
+
+    API --> BETO
+    API --> VANESSA
+    API <-->|"Aprovar / Ajustar"| HELENA
+    API --> FIN
+
+    VANESSA -. "Copiar mensagem pronta" .-> WPP
+    EXP -. "CSV / XLSX validado" .-> PROTHEUS
+```
+
+### 2.2. Motor Híbrido de Auditoria (Determinístico + IA)
+
+O núcleo de decisão separa estritamente **regras matemáticas/contratuais** (custo zero, zero alucinação, 100% reproduzível) da **interpretação de texto não estruturado**:
+
+```mermaid
+flowchart TD
+    IN["Nova OS / Lote Auvo"] --> C0{"Tipo OS = RETORNO\ne Peça = R$ 0?"}
+    C0 -->|Sim| COV0["Não Faturável\n(Visita de retorno sem custo extra)"]
+    C0 -->|Não| L1["CAMADA 1 — Regras Determinísticas (Custo R$ 0)"]
+
+    L1 --> R1{"Visitas corretivas mês\n> Franquia contratual?"}
+    R1 -->|Sim| F1["Flag: FRANQUIA_EXCEDIDA\n+ Taxa visita excedente"]
+    R1 -->|Não| R2{"Tag equipamento fora\ndo Anexo contratual?"}
+    F1 --> R2
+    R2 -->|Sim| F2["Flag: EQUIPAMENTO_FORA_ANEXO\n(Cláusula 3.2 — avulso + aditivo)"]
+    R2 -->|Não| L2["CAMADA 2 — Análise de Texto Livre\n(Claude ZDR ou NLP PT-BR Local)"]
+    F2 --> L2
+
+    L2 --> D1{"Peça excluída / Dano de terceiro /\nGás > limite / Valor > teto?"}
+    D1 -->|Sim| BILL["OS FATURÁVEL EXTRA\n• Calcula valor estimado (markup 1,35x + taxa)\n• Cita página e cláusula exata\n• Gera texto pronto p/ WhatsApp"]
+    D1 -->|Não| CHECK{"Algum alerta na\nCamada 1?"}
+    CHECK -->|Sim| BILL
+    CHECK -->|Não| OK["COBERTO PELO CONTRATO\n(R$ 0 extra)"]
+```
+
+### 2.3. Topologia de Infraestrutura — Oracle Cloud Always Free (OCI)
+
+```mermaid
+flowchart TB
+    USER["Navegador Desktop / Mobile\n(Beto, Vanessa, Dra. Helena, Financeiro)"]
+    ADMIN["SSH Administrativo\n(Somente IP Fixo /32)"]
+
+    subgraph OCI["Oracle Cloud Infrastructure — Always Free (R$ 0/mês)"]
+        IGW["Internet Gateway"]
+        subgraph VCN["VCN 10.0.0.0/16 — Public Subnet 10.0.1.0/24"]
+            SL["Security List (Firewall OCI)\nLIBERA APENAS:\n• TCP 22 (ssh_allowed_cidr)\n• TCP 80 (HTTP / ACME)\n• TCP 443 (HTTPS)"]
+            subgraph VM["VM Ubuntu 24.04 LTS\nVM.Standard.A1.Flex (2 OCPU / 12 GB ARM)\nou VM.Standard.E2.1.Micro (AMD x86)"]
+                UFW["iptables (OCI fix) + UFW"]
+                CADDY["Caddy Reverse Proxy (:80 / :443)\n• TLS automático Let's Encrypt\n• HSTS, X-Frame-Options, nosniff\n• Limite upload 25 MB"]
+                subgraph DOCKER["Docker Compose (127.0.0.1:8000)"]
+                    APP["Container Multi-Stage (appuser não-root)\nReact SPA + FastAPI + Uvicorn\nHEALTHCHECK /api/health"]
+                    VOL[("Volume Docker\nguardiao_pmoc.db")]
+                end
+                CRON["Cron Diário 03:00 UTC\nSQLite Hot Backup (.db.gz)\nRetenção 14 dias"]
+            end
+        end
+    end
+
+    CLAUDE["Anthropic Claude API\n(Opcional — Zero Data Retention)"]
+
+    USER -->|"HTTPS 443 / HTTP 80"| IGW
+    ADMIN -->|"SSH 22"| IGW
+    IGW --> SL --> UFW --> CADDY
+    CADDY -->|"Proxy loopback 127.0.0.1:8000"| APP
+    APP <--> VOL
+    CRON -->|"sqlite3.backup()"| VOL
+    APP -. "HTTPS saída (opcional)" .-> CLAUDE
+```
+
+---
+
+## 3. As 4 Visões do Dashboard
+
+| Tela | Persona | Objetivo & Recursos Principais |
+| --- | --- | --- |
+| **1. Visão Executiva** | **Beto** (CEO) | KPIs em português simples (vazamento mensal total, peças/serviços extras, 24 IPCAs atrasados, % aprovação jurídica, projeção 30d/60d), gráficos Recharts (projeção de caixa + breakdown por motivo), selo `Modo Local (Mock)` / `IA Conectada` e download em 1 clique (**Relatório Executivo HTML/PDF**, **CSV** e **Planilha Offline `.xlsx`**). |
+| **2. Consulta Rápida PMOC** | **Vanessa** (Atendimento) | Busca instantânea por cliente ou CNPJ (< 3s) + atalhos dos 6 clientes-chave, **Semáforo de Cobertura** (🟢 Coberto / 🟡 Atenção / 🔴 Fora de Cobertura ou Franquia Estourada), medidor visual de **Franquia de Visitas no Mês** (ex.: `5 / 3`), tags vermelhas de peças excluídas, tabela de equipamentos do Anexo e botão **"Copiar texto de orçamento para WhatsApp"**. |
+| **3. Fila Jurídica** | **Dra. Helena** (Jurídico) | Abas `Pendentes` / `Aprovados` / `Todos`, upload *drag-and-drop* de contrato PDF com mascaramento automático de PII (LGPD), citações destacadas de página e cláusula original, alerta de baixa confiança para PDFs escaneados, botão **Aprovar Contrato** e drawer **Ajustar Regras** inline. |
+| **4. Auditor de OS & IPCA** | **Lucas & Cláudia** (Financeiro) | **Sub-aba OS (Auvo):** fila filtrável de OS faturáveis extras, mudança de status (`Pendente` → `Orçamento Enviado` → `Aprovado Cliente` → `Faturado`), re-auditoria em lote, cópia de texto WhatsApp e modal **Simular Nova OS**. **Sub-aba Reajustes IPCA:** lista dos 24 contratos atrasados + vencimentos em 30 dias com cálculo composto (1 ou 2 ciclos), ganho mensal e botão **Marcar Notificado**. |
+
+---
+
+## 4. Stack Tecnológica & Estrutura do Repositório
+
+- **Backend & IA:** Python 3.12, FastAPI, Uvicorn, SQLAlchemy 2.0, SQLite, Pydantic v2, Anthropic SDK (ZDR), `pypdf`, `openpyxl`
+- **Frontend:** React 18, Vite, Tailwind CSS v3, Recharts, Lucide React
+- **Qualidade & CI:** `pytest`, `httpx`, `ruff`, GitHub Actions (4 jobs: backend, frontend, terraform, docker)
+- **Container & Cloud:** Docker multi-stage (ARM64 + AMD64), Docker Compose, Terraform (`oracle/oci ~> 6.0`), Caddy 2, UFW + iptables
+
+```text
+climaforte-guardiao-pmoc/
+├── backend/
+│   ├── app/
+│   │   ├── config.py                  # Settings (env, ZDR, IPCA 5,1%, fallback mock)
+│   │   ├── database.py                # SQLAlchemy 2.0 + SQLite + helpers de contagem mensal
+│   │   ├── schemas.py                 # Contratos Pydantic v2 (ContractOut, WorkOrderOut, Dashboard...)
+│   │   ├── seed_data.py               # Base ClimaForte (36 contratos, 24 IPCAs, 30 OS de Dez/26)
+│   │   ├── main.py                    # 18 endpoints REST + lifespan auto-seed + SPA static server
+│   │   └── services/
+│   │       ├── pdf_extractor.py       # Extração PDF (Claude ZDR / pypdf mock) + scrub_pii()
+│   │       ├── audit_engine.py        # Motor híbrido (Camada 1 determinística + Camada 2 NLP/LLM)
+│   │       └── exporters.py           # Relatório HTML/PDF, CSV BOM e Planilha Offline .xlsx (3 abas)
+│   ├── tests/
+│   │   ├── test_engine.py             # Testes unitários (regras, IPCA, PII scrubbing, 6 clientes)
+│   │   └── test_api.py                # Testes de integração end-to-end da API FastAPI
+│   ├── pyproject.toml                 # Configuração ruff e pytest
+│   └── requirements.txt
+├── frontend/
+│   ├── src/
+│   │   ├── api.js                     # Cliente HTTP centralizado (/api/*)
+│   │   ├── App.jsx                    # Navegação responsiva desktop/mobile
+│   │   └── components/                # ExecutiveDashboard, QuickLookup, LegalQueue, AuditAndIpca
+│   ├── vite.config.js
+│   └── package.json
+├── data/samples/                      # CSVs de amostra + 2 PDFs reais c/ PII fictício p/ teste
+├── infra/oracle-free-tier/
+│   ├── main.tf                        # Provider OCI (SecurityToken ou ApiKey), VCN, SL, VM Always Free
+│   ├── variables.tf                   # Validações de shapes Always Free e CIDR SSH
+│   ├── outputs.tf                     # IP público, comando SSH e URL da aplicação
+│   ├── terraform.tfvars.example       # Template completo de configuração
+│   ├── Caddyfile                      # Proxy reverso HTTPS automático + headers de segurança
+│   └── setup.sh                       # Bootstrap idempotente (Docker, Caddy, iptables/UFW, backup SQLite)
+├── docs/ARCHITECTURE.md               # Especificação técnica e contrato OpenAPI
+├── .github/workflows/ci.yml           # Pipeline CI (lint, pytest, build frontend, terraform, docker)
+├── Dockerfile                         # Build multi-stage ARM64/AMD64 com usuário não-root
+├── docker-compose.yml                 # Subida local em 1 comando com volume persistente
+└── .env.example
+```
+
+---
+
+## 5. Referência da API REST (OpenAPI)
+
+Documentação interativa disponível em `/docs` (Swagger UI) e `/redoc`.
+
+| Método | Endpoint | Descrição |
+| --- | --- | --- |
+| `GET` | `/api/health` | Status da aplicação, SQLite, modo IA (`mock_local` / `ia_conectada`) e contadores |
+| `GET` | `/api/dashboard/executive` | KPIs consolidados do Beto, breakdown por categoria e projeção 30d/60d |
+| `GET` | `/api/contracts?q=&status=` | Lista contratos PMOC com filtros de busca e status jurídico |
+| `GET` | `/api/contracts/{contract_id}` | Detalhes completos + campos computados (visitas no mês, IPCA, semáforo) |
+| `PATCH` | `/api/contracts/{contract_id}` | Atualização de regras contratuais pela Dra. Helena |
+| `POST` | `/api/contracts/{contract_id}/approve` | Aprovação jurídica em 1 clique (`APROVADO_JURIDICO`) |
+| `POST` | `/api/contracts/extract-pdf` | Upload multipart `.pdf` → extração + scrubbing PII → grava como `PENDENTE_JURIDICO` |
+| `GET` | `/api/lookup?q=` | Consulta rápida da Vanessa (nome/CNPJ) com semáforo e texto WhatsApp |
+| `GET` | `/api/work-orders?only_billable=&status=&q=` | Lista OS do Auvo auditadas com filtros |
+| `POST` | `/api/work-orders` | Cria/simula uma nova OS e executa auditoria híbrida imediata |
+| `POST` | `/api/work-orders/audit` | Re-executa auditoria híbrida em lote ou em uma OS específica |
+| `PATCH` | `/api/work-orders/{os_num}/status` | Atualiza status de faturamento (`PENDENTE_ANALISE` → `FATURADO`) |
+| `GET` | `/api/ipca/overdue` | Lista os 24 contratos atrasados + vencimentos dos próximos 30 dias |
+| `POST` | `/api/ipca/{contract_id}/mark-notified` | Registra notificação de reajuste enviada ao cliente |
+| `GET` | `/api/exports/executive-report.html` | Relatório Executivo HTML imprimível (`@media print` → PDF) |
+| `GET` | `/api/exports/executive-report.csv` | Relatório Executivo em CSV UTF-8 BOM |
+| `GET` | `/api/exports/offline-fallback.csv` | Plano B Offline — `Resumo_Cobertura_Aprovado.csv` |
+| `GET` | `/api/exports/offline-fallback.xlsx` | Plano B Offline — `Resumo_Cobertura_Aprovado.xlsx` (3 abas estilizadas) |
+
+**Exemplos rápidos (`curl`):**
+```bash
+# Saúde do sistema
+curl -s http://localhost:8000/api/health | python3 -m json.tool
+
+# Consulta rápida da Vanessa (SuperMix)
+curl -s "http://localhost:8000/api/lookup?q=SuperMix" | python3 -m json.tool
+
+# Upload de PDF de amostra testando mascaramento LGPD
+curl -s -F "file=@data/samples/pdfs/contrato_rede_hoteis_paulista.pdf" \
+  http://localhost:8000/api/contracts/extract-pdf | python3 -m json.tool
+```
+
+---
+
+## 6. Como Rodar Localmente (Docker e Nativo)
+
+### Opção A — Docker Compose (Recomendado — 1 comando)
+
+Compatível nativamente com **ARM64 (Apple Silicon M1–M4 / Oracle Ampere)** e **AMD64**:
 
 ```bash
-# 1. (Opcional) Personalize variáveis de ambiente; sem .env o app já sobe em Modo Local (Mock)
+# 1. (Opcional) Sem .env, sobe automaticamente em Modo Local (Mock)
 cp .env.example .env
 
-# 2. Build multi-stage (Frontend React/Vite + Backend Python 3.12) e inicialização
+# 2. Build multi-stage (Frontend + Backend) e subida na porta 8000
 docker compose up --build
 ```
 
-Acesse no navegador: **http://localhost:8000** (API + interface SPA servidos no mesmo container; documentação Swagger em **http://localhost:8000/docs**).
+Acesse **http://localhost:8000** (SPA + API no mesmo container; SQLite persistido no volume `guardiao_data`). Para parar: `docker compose down`.
 
-O banco SQLite é persistido automaticamente no volume nomeado `guardiao_data` (`/app/data/db/guardiao_pmoc.db`). Para encerrar:
-
-```bash
-docker compose down
-```
-
-### Opção B — Sem Docker (Python 3.12 + Node 20 / Vite)
-
-#### Backend (FastAPI — porta `8000`)
+### Opção B — Desenvolvimento Nativo (Python 3.12 + Node 20)
 
 ```bash
+# Terminal 1 — Backend FastAPI (:8000)
 cd backend
 python3.12 -m venv .venv
 source .venv/bin/activate
-pip install --upgrade pip
 pip install -r requirements.txt
-
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
 
-#### Frontend (React + Vite — porta `5173`, com proxy automático para `/api`)
-
-Em outro terminal:
-
-```bash
+# Terminal 2 — Frontend Vite (:5173 com proxy /api -> :8000)
 cd frontend
 npm install
 npm run dev
 ```
 
-Acesse: **http://localhost:5173**
-
-#### Validação Automatizada Local
-
-```bash
-# Backend: lint + testes unitários e de API
-cd backend && source .venv/bin/activate && ruff check . && pytest -v
-
-# Frontend: build de produção
-cd frontend && npm run build
-```
-
 ---
 
-## 3. Modo Local (Mock) vs. Modo IA Real (Zero Data Retention)
-
-O MVP foi arquitetado em **motor híbrido de duas camadas** (regras determinísticas + interpretação de texto/PDF) e funciona integralmente **sem chave de API**:
+## 7. Modo Local (Mock) vs. Modo IA Conectada (Zero Data Retention)
 
 | Característica | Modo Local (Mock) — Padrão | Modo IA Conectada (Claude API) |
 | --- | --- | --- |
-| **Configuração** | `ANTHROPIC_API_KEY=` (vazia ou ausente) | `ANTHROPIC_API_KEY=sk-ant-...` no `.env` |
-| **Custo de inferência** | **R$ 0** (100% local / offline) | Sob demanda por contrato/OS auditada |
-| **Regras de Franquia, Anexo e IPCA** | Camada 1 determinística (100% exata) | Camada 1 determinística (100% exata) |
-| **Extração de PDF** | Leitura via `pypdf` + heurística PT-BR + scrubbing de PII | Leitura nativa de PDF (inclusive escaneados) via `claude-sonnet-4-5` + scrubbing de PII |
-| **Análise de texto livre da OS** | Motor NLP determinístico em português | Claude com citação estruturada de cláusulas |
-| **Privacidade (LGPD)** | Nenhum dado sai da máquina | `ZERO_DATA_RETENTION=true` (API corporativa sem treinamento) + remoção prévia de PII |
-
-Para ativar o **Modo IA Real**, copie `.env.example` para `.env`, preencha `ANTHROPIC_API_KEY` e reinicie o serviço (`docker compose up -d`).
+| **Configuração** | `ANTHROPIC_API_KEY=` (vazia) | `ANTHROPIC_API_KEY=sk-ant-...` no `.env` |
+| **Custo de API** | **R$ 0** (100% offline/local) | Sob demanda por PDF/OS auditada (~R$ 600–1.200/mês em produção) |
+| **Franquia, Anexo e IPCA** | Camada 1 determinística (100% exata) | Camada 1 determinística (100% exata) |
+| **Extração de PDF** | `pypdf` + heurística PT-BR + scrubbing PII | Leitura multimodal nativa (`claude-sonnet-4-5`, inclusive escaneados) + scrubbing PII |
+| **Texto Livre de OS** | Motor NLP determinístico em português | Claude com saída estruturada e citação de cláusula |
+| **Privacidade (LGPD)** | Nenhum dado sai do servidor | `ZERO_DATA_RETENTION=true` (API corporativa sem treino) + remoção prévia de PII |
 
 ---
 
-## 4. Deploy na Oracle Cloud Always Free (Passo a Passo com Terraform)
+## 8. Deploy na Oracle Cloud Always Free (Terraform + Caddy)
 
-A infraestrutura em [`infra/oracle-free-tier/`](infra/oracle-free-tier/) provisiona uma VM completa dentro dos limites do **Oracle Cloud Always Free** (custo mensal R$ 0), com VCN isolada, Security List restrita, Docker Compose, **HTTPS automático via Caddy (Let's Encrypt)** e **backup diário do SQLite**.
+A pasta [`infra/oracle-free-tier/`](infra/oracle-free-tier/) provisiona toda a infraestrutura na **Oracle Cloud Always Free (R$ 0/mês)** com suporte tanto a **sessão OCI CLI (`SecurityToken`)** quanto a **chave API permanente (`ApiKey`)**.
 
-### Recursos Provisionados (100% Always Free)
+### Recursos Provisionados
+- **Compute Always Free:** `VM.Standard.A1.Flex` (Ampere ARM — padrão **2 OCPU / 12 GB RAM**, até 4 OCPU / 24 GB) ou fallback `VM.Standard.E2.1.Micro` (AMD x86 — 1 OCPU / 1 GB).
+- **Rede Isolada:** VCN `10.0.0.0/16`, Internet Gateway, Public Subnet `10.0.1.0/24` e Security List liberando **somente TCP 22 (`ssh_allowed_cidr`), 80 e 443**.
+- **Bootstrap (`setup.sh`):** instala Docker + Compose + Caddy, aplica correção idempotente de `iptables` da OCI + ativa `ufw`, clona e sobe o app em `127.0.0.1:8000` atrás do Caddy (HTTP `:80` se `domain_name = "localhost"`, ou HTTPS automático Let's Encrypt se informar domínio) e agenda **hot backup diário do SQLite** às `03:00 UTC` (retenção de 14 dias em `/var/backups/guardiao-pmoc/`).
 
-- **Compute:** `VM.Standard.A1.Flex` (Ampere ARM — padrão **2 OCPU / 12 GB RAM**, configurável até 4 OCPU / 24 GB) ou alternativa `VM.Standard.E2.1.Micro` (AMD x86 — 1 GB RAM).
-- **Sistema Operacional:** Canonical Ubuntu 24.04 LTS (ou 22.04) selecionado automaticamente para a arquitetura da instância.
-- **Rede & Firewall:** VCN `10.0.0.0/16`, Internet Gateway, Public Subnet `10.0.1.0/24` e Security List permitindo **somente** entrada TCP `22` (restrita a `ssh_allowed_cidr`), `80` e `443`.
-- **Bootstrap (`setup.sh`):** idempotente; instala Docker + Compose plugin + Caddy, resolve o quirk de `iptables` das imagens Ubuntu na OCI mantendo `ufw` ativo, sobe a aplicação vinculada exclusivamente a `127.0.0.1:8000` (acessível apenas via Caddy) e agenda backup diário do SQLite (`03:00 UTC`, retenção de 14 dias em `/var/backups/guardiao-pmoc/`).
-
-### Passo a Passo
-
-1. **Pré-requisitos:** conta Oracle Cloud (OCI), chave API gerada no Console OCI (`~/.oci/oci_api_key.pem`), par de chaves SSH (`~/.ssh/id_ed25519.pub`) e [Terraform >= 1.5](https://developer.hashicorp.com/terraform/install).
-2. **Configure as variáveis (nunca versione `terraform.tfvars`):**
+### Passo a Passo de Deploy
 
 ```bash
+# 1. Autentique sua sessão OCI CLI (caso use oci_auth = "SecurityToken")
+oci session authenticate --profile-name compara-food --region us-ashburn-1
+
+# 2. Configure suas variáveis (nunca versione terraform.tfvars)
 cd infra/oracle-free-tier
 cp terraform.tfvars.example terraform.tfvars
-```
+# Edite tenancy_ocid, compartment_ocid, oci_config_profile e ssh_allowed_cidr ("$(curl -4 -s https://ifconfig.me)/32")
 
-Edite `terraform.tfvars` com seus OCIDs, a URL do repositório (`repo_url`), o seu IP público em `ssh_allowed_cidr` (ex.: `$(curl -s ifconfig.me)/32`) e o domínio desejado em `domain_name` (ou `"localhost"` para acesso inicial por IP/HTTP).
-
-3. **Valide e aplique a infraestrutura:**
-
-```bash
+# 3. Valide e provisione
 terraform init
 terraform fmt -check
 terraform validate
@@ -137,32 +317,37 @@ terraform plan
 terraform apply
 ```
 
-4. **Aponte o DNS (para HTTPS automático):** crie um registro DNS tipo `A` apontando `domain_name` para o `instance_public_ip` exibido no output do Terraform. O Caddy emite e renova automaticamente o certificado TLS Let's Encrypt.
-5. **(Opcional) Ative a IA Real na VM:**
-
+Após o `terraform apply`, acompanhe o cloud-init (2–4 min para build Docker):
 ```bash
-# Use o ssh_command retornado pelo Terraform
-ssh ubuntu@<INSTANCE_PUBLIC_IP>
-
-sudo nano /opt/guardiao-pmoc/.env   # preencha ANTHROPIC_API_KEY
-cd /opt/guardiao-pmoc && sudo docker compose up -d
+ssh ubuntu@<INSTANCE_PUBLIC_IP> "sudo tail -f /var/log/cloud-init-output.log"
 ```
 
-6. **Acompanhe o bootstrap inicial (cloud-init):**
-
-```bash
-sudo tail -f /var/log/cloud-init-output.log
-```
+> **Dica de capacidade Always Free:** se `VM.Standard.A1.Flex` retornar *Out of host capacity* na sua região/AD, alterne `availability_domain_index` (`0`, `1` ou `2`) ou troque temporariamente `instance_shape = "VM.Standard.E2.1.Micro"` no `terraform.tfvars`.
 
 ---
 
-## 5. Checklist de Segurança, Governança e LGPD
+## 9. Testes Automatizados & CI/CD
 
-- [x] **TOTVS Protheus 100% Read-Only (Zero-Write):** nenhuma escrita, integração invasiva ou faturamento automático no ERP. O Financeiro exporta planilhas auditadas (`CSV UTF-8 BOM` / `.xlsx`) e mantém o controle final.
-- [x] **WhatsApp Intacto (Anti-Banimento):** zero automação não oficial ou disparo em massa. O sistema gera texto cordial com a cláusula contratual e a equipe clica em **"Copiar texto para WhatsApp"** (human-in-the-loop).
-- [x] **LGPD & Sem PII:** CPFs, RGs, contas bancárias e chaves PIX são removidos automaticamente (`scrub_pii`) na extração de PDFs; nenhum dado pessoal sensível é exposto no Atendimento.
-- [x] **Zero Data Retention:** `ZERO_DATA_RETENTION=true` por padrão; modo local permite operação completa sem qualquer tráfego externo de contratos.
-- [x] **Aprovação Humana Jurídica:** contratos extraídos de PDF entram sempre como `PENDENTE_JURIDICO` até revisão e aprovação da Dra. Helena.
-- [x] **Plano B Offline:** download imediato de `Resumo_Cobertura_Aprovado.xlsx` / `.csv` para contingência sem internet.
-- [x] **Container & Infraestrutura Hardened:** imagem multi-stage executando como usuário não-root (`appuser`), `no-new-privileges`, `HEALTHCHECK` nativo, porta `8000` isolada em `127.0.0.1` atrás do Caddy com cabeçalhos defensivos (`HSTS`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`), SSH restrito a CIDR administrativo e backup diário consistente do SQLite.
-- [x] **Higiene de Segredos:** `.gitignore` bloqueia `.env`, `*.db`, `*.tfstate*`, `terraform.tfvars` e chaves privadas `*.pem`/`*.key`.
+```bash
+# Backend (Python 3.12): lint + 17 testes unitários e de integração
+cd backend && source .venv/bin/activate && ruff check app tests && pytest -v
+
+# Frontend: build de produção Vite
+cd frontend && npm ci && npm run build
+
+# Infraestrutura: formatação e validação Terraform
+cd infra/oracle-free-tier && terraform fmt -check && terraform init -backend=false && terraform validate
+```
+
+O workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) executa automaticamente os 4 jobs (`backend`, `frontend`, `terraform`, `docker`) em todo `push` e `pull_request` para `main`.
+
+---
+
+## 10. Governança, Segurança & LGPD
+
+- [x] **TOTVS Protheus 100% Read-Only (Zero-Write):** zero escrita direta no banco SQL do ERP; o Financeiro exporta planilhas auditadas (`CSV BOM` / `.xlsx`) e mantém controle fiscal total.
+- [x] **WhatsApp Intacto (Anti-Banimento):** zero automação não oficial no número da empresa; o Atendimento copia o texto educado com a cláusula contratual (*human-in-the-loop*).
+- [x] **LGPD & Scrubbing Automático de PII:** CPFs, RGs, contas bancárias e chaves PIX são mascarados automaticamente (`scrub_pii`) antes de persistir ou exibir no Atendimento.
+- [x] **Aprovação Humana Jurídica:** todo contrato extraído entra como `PENDENTE_JURIDICO` até revisão da Dra. Helena.
+- [x] **Plano B Offline:** download imediato de `Resumo_Cobertura_Aprovado.xlsx` / `.csv` para continuidade sem internet.
+- [x] **Container & VM Hardened:** imagem multi-stage com usuário não-root (`appuser`), `no-new-privileges`, porta `8000` restrita a `127.0.0.1` atrás do Caddy com cabeçalhos defensivos (`HSTS`, `X-Frame-Options: DENY`, `nosniff`), SSH restrito por CIDR `/32` e backup consistente do SQLite.
