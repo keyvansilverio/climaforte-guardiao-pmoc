@@ -118,7 +118,7 @@ flowchart TB
         subgraph VCN["VCN 10.0.0.0/16 — Public Subnet 10.0.1.0/24"]
             SL["Security List (Firewall OCI)\nLIBERA APENAS:\n• TCP 22 (ssh_allowed_cidr)\n• TCP 80 (HTTP / ACME)\n• TCP 443 (HTTPS)"]
             subgraph VM["VM Ubuntu 24.04 LTS\nVM.Standard.A1.Flex (2 OCPU / 12 GB ARM)\nou VM.Standard.E2.1.Micro (AMD x86)"]
-                UFW["iptables (OCI fix) + UFW"]
+                FW["iptables-persistent (22/80/443)"]
                 CADDY["Caddy Reverse Proxy (:80 / :443)\n• TLS automático Let's Encrypt\n• HSTS, X-Frame-Options, nosniff\n• Limite upload 25 MB"]
                 subgraph DOCKER["Docker Compose (127.0.0.1:8000)"]
                     APP["Container Multi-Stage (appuser não-root)\nReact SPA + FastAPI + Uvicorn\nHEALTHCHECK /api/health"]
@@ -133,7 +133,7 @@ flowchart TB
 
     USER -->|"HTTPS 443 / HTTP 80"| IGW
     ADMIN -->|"SSH 22"| IGW
-    IGW --> SL --> UFW --> CADDY
+    IGW --> SL --> FW --> CADDY
     CADDY -->|"Proxy loopback 127.0.0.1:8000"| APP
     APP <--> VOL
     CRON -->|"sqlite3.backup()"| VOL
@@ -296,7 +296,7 @@ A pasta [`infra/oracle-free-tier/`](infra/oracle-free-tier/) provisiona toda a i
 ### Recursos Provisionados
 - **Compute Always Free:** `VM.Standard.A1.Flex` (Ampere ARM — padrão **2 OCPU / 12 GB RAM**, até 4 OCPU / 24 GB) ou fallback `VM.Standard.E2.1.Micro` (AMD x86 — 1 OCPU / 1 GB).
 - **Rede Isolada:** VCN `10.0.0.0/16`, Internet Gateway, Public Subnet `10.0.1.0/24` e Security List liberando **somente TCP 22 (`ssh_allowed_cidr`), 80 e 443**.
-- **Bootstrap (`setup.sh`):** instala Docker + Compose + Caddy, aplica correção idempotente de `iptables` da OCI + ativa `ufw`, clona e sobe o app em `127.0.0.1:8000` atrás do Caddy (HTTP `:80` se `domain_name = "localhost"`, ou HTTPS automático Let's Encrypt se informar domínio) e agenda **hot backup diário do SQLite** às `03:00 UTC` (retenção de 14 dias em `/var/backups/guardiao-pmoc/`).
+- **Bootstrap (`setup.sh`):** cria **swapfile automático de 2 GB** em VMs com `< 2 GB` RAM (ex.: `E2.1.Micro`), instala Docker + Compose + Caddy, configura `iptables-persistent` liberando apenas `22`, `80` e `443` (evita conflito de `ufw` na imagem Ubuntu 24.04 da OCI), clona e sobe o app em `127.0.0.1:8000` atrás do Caddy (HTTP `:80` se `domain_name = "localhost"`, ou HTTPS automático Let's Encrypt se informar domínio) e agenda **hot backup diário do SQLite** às `03:00 UTC` (retenção de 14 dias em `/var/backups/guardiao-pmoc/`).
 
 ### Passo a Passo de Deploy
 
@@ -320,6 +320,44 @@ terraform apply
 Após o `terraform apply`, acompanhe o cloud-init (2–4 min para build Docker):
 ```bash
 ssh ubuntu@<INSTANCE_PUBLIC_IP> "sudo tail -f /var/log/cloud-init-output.log"
+```
+
+### Como Validar o Deploy na OCI
+
+Com a infraestrutura no ar, rode localmente (a partir da raiz do repositório):
+
+```bash
+OCI_IP="$(terraform -chdir=infra/oracle-free-tier output -raw instance_public_ip)"
+APP_URL="$(terraform -chdir=infra/oracle-free-tier output -raw app_url)"
+
+# 1. Saúde da API e carga inicial (36 contratos, 30 OS)
+curl -sf "${APP_URL}/api/health" | python3 -m json.tool
+
+# 2. KPIs executivos (R$ 83.999,51/mês total, 24 contratos IPCA)
+curl -sf "${APP_URL}/api/dashboard/executive" | python3 -c \
+  "import sys,json; d=json.load(sys.stdin); print({k:d[k] for k in ['vazamento_mensal_total_rs','pecas_servicos_fora_contrato_rs','ipca_atrasado_total_rs','ipca_contratos_atrasados_qtd','modo_ia_label']})"
+
+# 3. Cabeçalhos de segurança do Caddy e exportações
+curl -sI "${APP_URL}/" | head -n 12
+curl -sI "${APP_URL}/api/exports/offline-fallback.xlsx" | head -n 5
+curl -sI "${APP_URL}/api/exports/executive-report.html" | head -n 5
+
+# 4. Container healthy, firewall, porta 8000 isolada em loopback, swap e cron de backup
+ssh -i ~/.ssh/id_ed25519 "ubuntu@${OCI_IP}" \
+  "sudo docker ps --format '{{.Names}} | {{.Status}} | {{.Ports}}' && \
+   sudo iptables -L INPUT -n --line-numbers && \
+   free -h && \
+   cat /etc/cron.d/guardiao-pmoc-backup"
+```
+
+Para acompanhar logs em tempo real ou atualizar o app após novo `git push`:
+
+```bash
+# Logs do container
+ssh -i ~/.ssh/id_ed25519 "ubuntu@${OCI_IP}" "cd /opt/guardiao-pmoc && sudo docker compose logs -f --tail=50"
+
+# Atualizar versão na VM
+ssh -i ~/.ssh/id_ed25519 "ubuntu@${OCI_IP}" "cd /opt/guardiao-pmoc && sudo git pull --ff-only && sudo docker compose up -d --build"
 ```
 
 > **Dica de capacidade Always Free:** se `VM.Standard.A1.Flex` retornar *Out of host capacity* na sua região/AD, alterne `availability_domain_index` (`0`, `1` ou `2`) ou troque temporariamente `instance_shape = "VM.Standard.E2.1.Micro"` no `terraform.tfvars`.
