@@ -36,6 +36,20 @@ apt-get install -y \
   cron \
   gzip
 
+# Swap de 2 GB automático em VMs com pouca RAM (ex.: VM.Standard.E2.1.Micro — 1 GB)
+# para garantir build Docker multi-stage sem OOM.
+TOTAL_RAM_MB="$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)"
+if [[ "${TOTAL_RAM_MB}" -lt 2048 && ! -f /swapfile ]]; then
+  log "RAM detectada (${TOTAL_RAM_MB} MB < 2048 MB): criando swapfile de 2 GB..."
+  fallocate -l 2G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=2048
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  if ! grep -q '/swapfile' /etc/fstab; then
+    echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  fi
+fi
+
 # ------------------------------------------------------------------------------
 # 2. Docker Engine + Docker Compose Plugin (repositório oficial, ARM64 e AMD64)
 # ------------------------------------------------------------------------------
