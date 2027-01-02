@@ -1,0 +1,412 @@
+{
+  "metadata": {
+    "version": "1.0.0",
+    "reference_date": "2027-01-01",
+    "ipca_annual_rate": 0.051,
+    "description": "Golden Dataset sintético e anonimizado para avaliar extração PDF/OCR (LGPD + citações), regras determinísticas de IPCA/vigência e auditoria de OS PMOC (v1 baseline vs v2 híbrido FDE)."
+  },
+  "pdf_extraction_cases": [
+    {
+      "id": "PDF-01",
+      "file": "data/synthetic/contrato_rede_hoteis_paulista.pdf",
+      "scenario": "nativo_com_pii",
+      "expected_quality": "NATIVO",
+      "expected_requires_human_review": true,
+      "expected_min_pii_scrubbed": 1,
+      "expected_status_revisao": "PENDENTE_JURIDICO",
+      "expected_cnpj_regex": "^\\d{2}\\.\\d{3}\\.\\d{3}/\\d{4}-\\d{2}$"
+    },
+    {
+      "id": "PDF-02",
+      "file": "data/synthetic/contrato_hospital_santa_clara.pdf",
+      "scenario": "nativo_com_pii_e_multa",
+      "expected_quality": "NATIVO",
+      "expected_requires_human_review": true,
+      "expected_min_pii_scrubbed": 1,
+      "expected_status_revisao": "PENDENTE_JURIDICO",
+      "expected_cnpj_regex": "^\\d{2}\\.\\d{3}\\.\\d{3}/\\d{4}-\\d{2}$"
+    },
+    {
+      "id": "PDF-03",
+      "file": "data/synthetic/contrato_ocr_ruidoso_supermix.pdf",
+      "scenario": "ocr_ruidoso",
+      "expected_quality": "OCR_RUIDOSO",
+      "expected_requires_human_review": true,
+      "expected_min_pii_scrubbed": 4,
+      "expected_status_revisao": "PENDENTE_JURIDICO",
+      "expected_cnpj": "22.333.444/0007-11",
+      "expected_mensalidade_rs": 6800.0,
+      "expected_indice": "IPCA",
+      "expected_franquia": 3,
+      "expected_taxa_excedente_rs": 480.0,
+      "expected_tipo_cobertura": "SEM_PECAS",
+      "expected_low_confidence_flag": true
+    },
+    {
+      "id": "PDF-04",
+      "file": "data/synthetic/contrato_escaneado_sem_texto.pdf",
+      "scenario": "escaneado_sem_texto",
+      "expected_quality": "ESCANEADO_SEM_TEXTO",
+      "expected_requires_human_review": true,
+      "expected_min_pii_scrubbed": 0,
+      "expected_status_revisao": "PENDENTE_JURIDICO",
+      "expected_low_confidence_flag": true
+    }
+  ],
+  "ipca_cases": [
+    {
+      "id": "IPCA-01",
+      "contract": {
+        "contrato_id": "G-01",
+        "cliente_nome": "MedPlus",
+        "data_inicio": "2023-10-01",
+        "mensalidade_atual_rs": 10000.0,
+        "mes_aniversario_reajuste": 10,
+        "ano_ultimo_reajuste": 2025,
+        "renovacao_tacita": true
+      },
+      "expected_status": "ATRASADO",
+      "expected_cycles": 1,
+      "expected_loss_rs": 510.0,
+      "expected_new_value_rs": 10510.0
+    },
+    {
+      "id": "IPCA-02",
+      "contract": {
+        "contrato_id": "G-02",
+        "cliente_nome": "BioAnálise",
+        "data_inicio": "2022-06-01",
+        "mensalidade_atual_rs": 10000.0,
+        "mes_aniversario_reajuste": 6,
+        "ano_ultimo_reajuste": 2024,
+        "renovacao_tacita": true
+      },
+      "expected_status": "ATRASADO",
+      "expected_cycles": 2,
+      "expected_loss_rs": 1046.01,
+      "expected_new_value_rs": 11046.01
+    },
+    {
+      "id": "IPCA-03",
+      "contract": {
+        "contrato_id": "G-03",
+        "cliente_nome": "LogiCamp Antigo",
+        "data_inicio": "2021-03-01",
+        "mensalidade_atual_rs": 8000.0,
+        "mes_aniversario_reajuste": 3,
+        "ano_ultimo_reajuste": 2023,
+        "renovacao_tacita": true
+      },
+      "expected_status": "ATRASADO",
+      "expected_cycles": 3,
+      "expected_loss_rs": 1287.48,
+      "expected_new_value_rs": 9287.48
+    },
+    {
+      "id": "IPCA-04",
+      "contract": {
+        "contrato_id": "G-04",
+        "cliente_nome": "Alpha Tower",
+        "data_inicio": "2024-01-01",
+        "mensalidade_atual_rs": 8000.0,
+        "mes_aniversario_reajuste": 1,
+        "ano_ultimo_reajuste": 2026,
+        "renovacao_tacita": true
+      },
+      "expected_status": "VENCE_30D",
+      "expected_cycles": 0,
+      "expected_loss_rs": 0.0,
+      "expected_new_value_rs": 8408.0
+    },
+    {
+      "id": "IPCA-05",
+      "contract": {
+        "contrato_id": "G-05",
+        "cliente_nome": "Hotel Imperial",
+        "data_inicio": "2024-03-01",
+        "mensalidade_atual_rs": 8000.0,
+        "mes_aniversario_reajuste": 3,
+        "ano_ultimo_reajuste": 2026,
+        "renovacao_tacita": true
+      },
+      "expected_status": "EM_DIA",
+      "expected_cycles": 0,
+      "expected_loss_rs": 0.0,
+      "expected_new_value_rs": 8000.0
+    },
+    {
+      "id": "IPCA-06",
+      "contract": {
+        "contrato_id": "G-06",
+        "cliente_nome": "SuperMix Lj 03",
+        "data_inicio": "2024-11-01",
+        "mensalidade_atual_rs": 6800.0,
+        "mes_aniversario_reajuste": 11,
+        "ano_ultimo_reajuste": 2025,
+        "renovacao_tacita": true
+      },
+      "expected_status": "ATRASADO",
+      "expected_cycles": 1,
+      "expected_loss_rs": 346.8,
+      "expected_new_value_rs": 7146.8
+    },
+    {
+      "id": "IPCA-07",
+      "contract": {
+        "contrato_id": "G-07",
+        "cliente_nome": "Clínica Vida",
+        "data_inicio": "2023-08-01",
+        "mensalidade_atual_rs": 5400.0,
+        "mes_aniversario_reajuste": 8,
+        "ano_ultimo_reajuste": 2025,
+        "renovacao_tacita": true
+      },
+      "expected_status": "ATRASADO",
+      "expected_cycles": 1,
+      "expected_loss_rs": 275.4,
+      "expected_new_value_rs": 5675.4
+    },
+    {
+      "id": "IPCA-08",
+      "contract": {
+        "contrato_id": "G-08",
+        "cliente_nome": "Hotel Central",
+        "data_inicio": "2022-02-01",
+        "mensalidade_atual_rs": 7200.0,
+        "mes_aniversario_reajuste": 2,
+        "ano_ultimo_reajuste": 2024,
+        "renovacao_tacita": false
+      },
+      "expected_status": "ATRASADO",
+      "expected_cycles": 2,
+      "expected_loss_rs": 753.13,
+      "expected_new_value_rs": 7953.13
+    }
+  ],
+  "service_order_cases": [
+    {
+      "id": "OS-8412",
+      "contract": {
+        "contrato_id": "PMOC-001",
+        "cliente_nome": "Rede Clínicas MedPlus",
+        "cobertura_pecas": {"tipo": "DESGASTE_LEVE", "teto_peca_rs": 400.0, "gas_kg_ano_incluido": 0.0, "pecas_excluidas": ["Compressores", "Placas eletrônicas", "Placas inversoras"], "dano_terceiro_excluido": true, "clausula_pecas": "Cláusula 5.2"},
+        "franquia_corretivas_mes": null,
+        "taxa_visita_excedente_rs": 0.0,
+        "equipamentos_anexo": [{"tag": "MED-VRF-01", "tipo": "VRF"}]
+      },
+      "wo": {"os_num": "OS-8412", "tipo_os_auvo": "RETORNO", "tag_equipamento": "MED-VRF-01", "descricao_tecnico": "maquina parada erro U4 - sem placa na van, agendar retorno", "peca_custo_est_rs": 0.0},
+      "visits_in_month": 1,
+      "expected_billable": false,
+      "expected_category": "COBERTO",
+      "expected_amount_rs": 0.0
+    },
+    {
+      "id": "OS-8429",
+      "contract": {
+        "contrato_id": "PMOC-001",
+        "cliente_nome": "Rede Clínicas MedPlus",
+        "cobertura_pecas": {"tipo": "DESGASTE_LEVE", "teto_peca_rs": 400.0, "gas_kg_ano_incluido": 0.0, "pecas_excluidas": ["Compressores", "Placas eletrônicas", "Placas inversoras"], "dano_terceiro_excluido": true, "clausula_pecas": "Cláusula 5.2"},
+        "franquia_corretivas_mes": null,
+        "taxa_visita_excedente_rs": 0.0,
+        "equipamentos_anexo": [{"tag": "MED-VRF-01", "tipo": "VRF"}]
+      },
+      "wo": {"os_num": "OS-8429", "tipo_os_auvo": "CORRETIVA", "tag_equipamento": "MED-VRF-01", "descricao_tecnico": "retorno OS 8412 - trocada placa inversora VRF Daikin, ok", "peca_custo_est_rs": 3890.0},
+      "visits_in_month": 2,
+      "expected_billable": true,
+      "expected_category": "PECA_EXCLUIDA",
+      "expected_amount_rs": 5251.5
+    },
+    {
+      "id": "OS-8441",
+      "contract": {
+        "contrato_id": "PMOC-002",
+        "cliente_nome": "SuperMix Supermercados - Loja 03",
+        "cobertura_pecas": {"tipo": "SEM_PECAS", "teto_peca_rs": 0.0, "gas_kg_ano_incluido": 0.0, "pecas_excluidas": ["Compressores", "Placas eletrônicas"], "dano_terceiro_excluido": true, "clausula_pecas": "Cláusula 5.1"},
+        "franquia_corretivas_mes": 3,
+        "taxa_visita_excedente_rs": 480.0,
+        "equipamentos_anexo": [{"tag": "SM03-CAM-02", "tipo": "Chiller"}]
+      },
+      "wo": {"os_num": "OS-8441", "tipo_os_auvo": "CORRETIVA", "tag_equipamento": "SM03-CAM-02", "descricao_tecnico": "troca compressor 5TR camara/salao - equipamento ok", "peca_custo_est_rs": 5420.0},
+      "visits_in_month": 3,
+      "expected_billable": true,
+      "expected_category": "PECA_EXCLUIDA",
+      "expected_amount_rs": 7317.0
+    },
+    {
+      "id": "OS-8455",
+      "contract": {
+        "contrato_id": "PMOC-002",
+        "cliente_nome": "SuperMix Supermercados - Loja 03",
+        "cobertura_pecas": {"tipo": "SEM_PECAS", "teto_peca_rs": 0.0, "gas_kg_ano_incluido": 0.0, "pecas_excluidas": ["Compressores"], "dano_terceiro_excluido": true, "clausula_pecas": "Cláusula 5.1"},
+        "franquia_corretivas_mes": 3,
+        "taxa_visita_excedente_rs": 480.0,
+        "equipamentos_anexo": [{"tag": "SM03-CAM-02", "tipo": "Split"}]
+      },
+      "wo": {"os_num": "OS-8455", "tipo_os_auvo": "CORRETIVA", "tag_equipamento": "SM03-CAM-02", "descricao_tecnico": "corretiva - limpeza dreno e sensor (4a visita no mes)", "peca_custo_est_rs": 280.0},
+      "visits_in_month": 4,
+      "expected_billable": true,
+      "expected_category": "FRANQUIA_EXCEDIDA",
+      "expected_amount_rs": 858.0
+    },
+    {
+      "id": "OS-8490",
+      "contract": {
+        "contrato_id": "PMOC-002",
+        "cliente_nome": "SuperMix Supermercados - Loja 03",
+        "cobertura_pecas": {"tipo": "SEM_PECAS", "teto_peca_rs": 0.0, "gas_kg_ano_incluido": 0.0, "pecas_excluidas": ["Compressores"], "dano_terceiro_excluido": true, "clausula_pecas": "Cláusula 5.1"},
+        "franquia_corretivas_mes": 3,
+        "taxa_visita_excedente_rs": 480.0,
+        "equipamentos_anexo": [{"tag": "SM03-CAM-02", "tipo": "Split"}]
+      },
+      "wo": {"os_num": "OS-8490", "tipo_os_auvo": "CORRETIVA", "tag_equipamento": "SM03-CAM-02", "descricao_tecnico": "corretiva - evaporadora nao liga (5a visita no mes)", "peca_custo_est_rs": 0.0},
+      "visits_in_month": 5,
+      "expected_billable": true,
+      "expected_category": "FRANQUIA_EXCEDIDA",
+      "expected_amount_rs": 480.0
+    },
+    {
+      "id": "OS-8468",
+      "contract": {
+        "contrato_id": "PMOC-003",
+        "cliente_nome": "Hotel Imperial",
+        "cobertura_pecas": {"tipo": "DESGASTE_LEVE", "teto_peca_rs": 500.0, "gas_kg_ano_incluido": 2.0, "pecas_excluidas": ["Gás acima de 2kg/ano"], "dano_terceiro_excluido": true, "clausula_dano_terceiro": "Cláusula 7.4"},
+        "franquia_corretivas_mes": 6,
+        "taxa_visita_excedente_rs": 450.0,
+        "equipamentos_anexo": [{"tag": "HI-SPL-04", "tipo": "Split"}]
+      },
+      "wo": {"os_num": "OS-8468", "tipo_os_auvo": "CORRETIVA", "tag_equipamento": "HI-SPL-04", "descricao_tecnico": "carga gas R410A 8kg - pedreiro da reforma furou tubo cobre", "peca_custo_est_rs": 1640.0},
+      "visits_in_month": 2,
+      "expected_billable": true,
+      "expected_category": "DANO_TERCEIRO",
+      "expected_amount_rs": 2214.0
+    },
+    {
+      "id": "OS-8477",
+      "contract": {
+        "contrato_id": "PMOC-004",
+        "cliente_nome": "Clínica Vida",
+        "cobertura_pecas": {"tipo": "COM_TETO", "teto_peca_rs": 1500.0, "gas_kg_ano_incluido": 2.0, "pecas_excluidas": ["Compressores"], "dano_terceiro_excluido": true},
+        "franquia_corretivas_mes": null,
+        "taxa_visita_excedente_rs": 0.0,
+        "equipamentos_anexo": [{"tag": "CV-SPL-01", "tipo": "Split"}]
+      },
+      "wo": {"os_num": "OS-8477", "tipo_os_auvo": "CORRETIVA", "tag_equipamento": "SEM-TAG-DIR", "descricao_tecnico": "instalado motor ventilador split 36k sala diretoria (maq nova s/ tag)", "peca_custo_est_rs": 1290.0},
+      "visits_in_month": 2,
+      "expected_billable": true,
+      "expected_category": "FORA_DO_ANEXO",
+      "expected_amount_rs": 1741.5
+    },
+    {
+      "id": "OS-8503",
+      "contract": {
+        "contrato_id": "PMOC-005",
+        "cliente_nome": "Condomínio Alpha Tower",
+        "cobertura_pecas": {"tipo": "DESGASTE_LEVE", "teto_peca_rs": 500.0, "gas_kg_ano_incluido": 1.0, "pecas_excluidas": ["Válvula de expansão eletrônica", "Compressores"], "dano_terceiro_excluido": true},
+        "franquia_corretivas_mes": 4,
+        "taxa_visita_excedente_rs": 520.0,
+        "equipamentos_anexo": [{"tag": "AT-CH-01", "tipo": "Chiller"}]
+      },
+      "wo": {"os_num": "OS-8503", "tipo_os_auvo": "RETORNO", "tag_equipamento": "AT-CH-01", "descricao_tecnico": "erro E3 chiller - liguei pro Fabricio, precisa valvula expansao, voltar", "peca_custo_est_rs": 0.0},
+      "visits_in_month": 1,
+      "expected_billable": false,
+      "expected_category": "COBERTO",
+      "expected_amount_rs": 0.0
+    },
+    {
+      "id": "OS-8519",
+      "contract": {
+        "contrato_id": "PMOC-005",
+        "cliente_nome": "Condomínio Alpha Tower",
+        "cobertura_pecas": {"tipo": "DESGASTE_LEVE", "teto_peca_rs": 500.0, "gas_kg_ano_incluido": 1.0, "pecas_excluidas": ["Válvula de expansão eletrônica", "Compressores"], "dano_terceiro_excluido": true},
+        "franquia_corretivas_mes": 4,
+        "taxa_visita_excedente_rs": 520.0,
+        "equipamentos_anexo": [{"tag": "AT-CH-01", "tipo": "Chiller"}]
+      },
+      "wo": {"os_num": "OS-8519", "tipo_os_auvo": "CORRETIVA", "tag_equipamento": "AT-CH-01", "descricao_tecnico": "trocada valvula expansao chiller + 3kg gas", "peca_custo_est_rs": 2950.0},
+      "visits_in_month": 2,
+      "expected_billable": true,
+      "expected_category": "PECA_EXCLUIDA",
+      "expected_amount_rs": 3982.5
+    },
+    {
+      "id": "OS-8531",
+      "contract": {
+        "contrato_id": "PMOC-006",
+        "cliente_nome": "Laboratório BioAnálise",
+        "cobertura_pecas": {"tipo": "DESGASTE_LEVE", "teto_peca_rs": 500.0, "gas_kg_ano_incluido": 0.0, "pecas_excluidas": ["Placas eletrônicas", "Inversores", "Compressores"], "dano_terceiro_excluido": true, "clausula_pecas": "Cláusula 6.3"},
+        "franquia_corretivas_mes": null,
+        "taxa_visita_excedente_rs": 0.0,
+        "equipamentos_anexo": [{"tag": "BIO-VRF-01", "tipo": "VRF"}]
+      },
+      "wo": {"os_num": "OS-8531", "tipo_os_auvo": "CORRETIVA", "tag_equipamento": "BIO-VRF-01", "descricao_tecnico": "trocada placa principal condensadora Midea VRF", "peca_custo_est_rs": 3180.0},
+      "visits_in_month": 1,
+      "expected_billable": true,
+      "expected_category": "PECA_EXCLUIDA",
+      "expected_amount_rs": 4293.0
+    },
+    {
+      "id": "OS-EDGE-01",
+      "contract": {
+        "contrato_id": "PMOC-003",
+        "cliente_nome": "Hotel Imperial",
+        "cobertura_pecas": {"tipo": "DESGASTE_LEVE", "teto_peca_rs": 500.0, "gas_kg_ano_incluido": 2.0, "pecas_excluidas": ["Gás acima de 2kg/ano"], "dano_terceiro_excluido": true},
+        "franquia_corretivas_mes": 6,
+        "taxa_visita_excedente_rs": 450.0,
+        "equipamentos_anexo": [{"tag": "HI-SPL-04", "tipo": "Split"}]
+      },
+      "wo": {"os_num": "OS-EDGE-01", "tipo_os_auvo": "CORRETIVA", "tag_equipamento": "HI-SPL-04", "descricao_tecnico": "reposicao 1.5kg gas R410A desgaste natural", "peca_custo_est_rs": 220.0},
+      "visits_in_month": 2,
+      "expected_billable": false,
+      "expected_category": "COBERTO",
+      "expected_amount_rs": 0.0
+    },
+    {
+      "id": "OS-EDGE-02",
+      "contract": {
+        "contrato_id": "PMOC-004",
+        "cliente_nome": "Clínica Vida",
+        "cobertura_pecas": {"tipo": "COM_TETO", "teto_peca_rs": 1500.0, "gas_kg_ano_incluido": 2.0, "pecas_excluidas": ["Compressores"], "dano_terceiro_excluido": true},
+        "franquia_corretivas_mes": null,
+        "taxa_visita_excedente_rs": 0.0,
+        "equipamentos_anexo": [{"tag": "CV-SPL-01", "tipo": "Split"}]
+      },
+      "wo": {"os_num": "OS-EDGE-02", "tipo_os_auvo": "CORRETIVA", "tag_equipamento": "CV-SPL-01", "descricao_tecnico": "troca motor ventilador split cadastrado", "peca_custo_est_rs": 1290.0},
+      "visits_in_month": 1,
+      "expected_billable": false,
+      "expected_category": "COBERTO",
+      "expected_amount_rs": 0.0
+    },
+    {
+      "id": "OS-EDGE-03",
+      "contract": {
+        "contrato_id": "PMOC-001",
+        "cliente_nome": "Rede Clínicas MedPlus",
+        "cobertura_pecas": {"tipo": "DESGASTE_LEVE", "teto_peca_rs": 400.0, "gas_kg_ano_incluido": 0.0, "pecas_excluidas": ["Compressores"], "dano_terceiro_excluido": true},
+        "franquia_corretivas_mes": null,
+        "taxa_visita_excedente_rs": 0.0,
+        "equipamentos_anexo": [{"tag": "MED-VRF-01", "tipo": "VRF"}]
+      },
+      "wo": {"os_num": "OS-EDGE-03", "tipo_os_auvo": "PREVENTIVA", "tag_equipamento": "MED-VRF-01", "descricao_tecnico": "limpeza de filtros e verificacao de dreno conforme PMOC", "peca_custo_est_rs": 0.0},
+      "visits_in_month": 1,
+      "expected_billable": false,
+      "expected_category": "COBERTO",
+      "expected_amount_rs": 0.0
+    },
+    {
+      "id": "OS-EDGE-04",
+      "contract": {
+        "contrato_id": "PMOC-002",
+        "cliente_nome": "SuperMix Supermercados - Loja 03",
+        "cobertura_pecas": {"tipo": "SEM_PECAS", "teto_peca_rs": 0.0, "gas_kg_ano_incluido": 0.0, "pecas_excluidas": ["Compressores"], "dano_terceiro_excluido": true},
+        "franquia_corretivas_mes": 3,
+        "taxa_visita_excedente_rs": 480.0,
+        "equipamentos_anexo": [{"tag": "SM03-CAM-02", "tipo": "Split"}]
+      },
+      "wo": {"os_num": "OS-EDGE-04", "tipo_os_auvo": "CORRETIVA", "tag_equipamento": "SM03-CAM-02", "descricao_tecnico": "ajuste de termostato dentro da franquia", "peca_custo_est_rs": 0.0},
+      "visits_in_month": 3,
+      "expected_billable": false,
+      "expected_category": "COBERTO",
+      "expected_amount_rs": 0.0
+    }
+  ]
+}

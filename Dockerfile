@@ -26,7 +26,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    PYTHONPATH=/app/backend \
+    PYTHONPATH=/app:/app/backend \
     DB_PATH=/app/data/db/guardiao_pmoc.db \
     PORT=8000
 
@@ -40,9 +40,11 @@ RUN groupadd --gid 10001 appuser \
 COPY backend/requirements.txt /app/backend/requirements.txt
 RUN pip install --no-cache-dir -r /app/backend/requirements.txt
 
-# Copia código backend, amostras de dados e build estático do frontend
+# Copia núcleo FDE (src/), código backend, amostras de dados e build estático do frontend
+COPY src/ /app/src/
 COPY backend/ /app/backend/
 COPY data/samples/ /app/data/samples/
+COPY data/synthetic/ /app/data/synthetic/
 COPY --from=frontend-builder /frontend/dist /app/frontend/dist
 
 # Diretório gravável para o banco SQLite (montado em volume no docker-compose)

@@ -31,6 +31,37 @@ A **ClimaForte Engenharia & Climatização Ltda.** (faturamento de **R$ 2,8M/mê
 | **Reajustes de IPCA atrasados (24 contratos)** | **R$ 16.498,01/mês** | R$ 197.976/ano | 15 contratos com 1 ciclo atrasado (5,1%) + 9 contratos com 2 ciclos compostos (~10,46%) renovaram tacitamente sem alerta do Jurídico ao Financeiro. |
 | **Total atacado pelo MVP** | **R$ 83.999,51/mês** | **R$ 1.007.994/ano** | **Meta 30 dias:** ~R$ 47k–50k/mês recuperados • **Meta 60 dias:** ~R$ 72k–76k/mês • **Payback:** < 1 semana. |
 
+### Framework FDE Aplicado (Restrições Reais & Navalha de Occam)
+- **~35% de PDFs escaneados / baixa qualidade:** fallback automático (`OCR_RUIDOSO` / `ESCANEADO_SEM_TEXTO`) com `confianca_baixa_motivo` e trava `PENDENTE_JURIDICO`.
+- **ERP / banco 100% *read-only*:** zero escrita direta no TOTVS Protheus; entrega CSV/XLSX validados para decisão humana.
+- **Cálculos 100% determinísticos em Python (`src/rules_engine.py`):** datas, vigência, IPCA composto, franquia e tags nunca são delegados ao LLM.
+- **Structured Outputs com citação verificável:** `ContractExtractionSchema` exige `citacao_pagina` (>= 1) e `trecho_literal` em cada cláusula extraída.
+- **Replicável via MCP (`src/mcp_server.py`):** as 3 capacidades centrais são expostas via **Model Context Protocol** para reuso em qualquer cliente/assistente.
+
+### Avaliação Automatizada — Evals v1 vs. v2 (`evals/run_evals.py`)
+
+Executado sobre o **Golden Dataset v1** ([`evals/golden_dataset.json`](evals/golden_dataset.json): 4 PDFs sintéticos incl. escaneado e OCR ruidoso, 8 casos de IPCA/vigência e 14 OS reais/borda). Relatório executivo completo e limitações em [`reports/exec_summary.md`](reports/exec_summary.md).
+
+| Métrica | v1 Baseline (Planilha Legada) | v2 Híbrido FDE (`src/`) |
+| --- | ---: | ---: |
+| Precisão / Recall / F1 (OS Faturável) | 0.0% / 0.0% / 0.0% | **100.0% / 100.0% / 100.0%** |
+| Acurácia de Categoria (OS) | 42.9% | **100.0%** |
+| Erro Médio Monetário (MAE R$) | R$ 1866.96 | **R$ 0.00** |
+| IPCA Exato (ciclos + R$) | 12.5% | **100.0%** |
+| Citação Verificável (`citacao_pagina` + `trecho_literal`) | 0.0% | **100.0%** |
+| Detecção PDF Escaneado / OCR Ruidoso | 0.0% | **100.0%** |
+| LGPD — Zero Vazamento de CPF | 25.0% | **100.0%** |
+
+> *Rigor metodológico:* métricas aferidas no **Golden Dataset sintético v1**. Em produção com minutas inéditas, a revisão humana jurídica (`PENDENTE_JURIDICO`) permanece obrigatória.
+
+### Replicabilidade via Servidor MCP (`src/mcp_server.py`)
+
+```bash
+# Executar servidor MCP (stdio) expondo as 3 tools reutilizáveis
+backend/.venv/bin/python -m src.mcp_server
+```
+Tools expostas: `extract_contract_clauses(pdf_path)`, `check_ipca_lag(contract_json, reference_date, annual_rate)` e `audit_service_order(service_order_json, contract_json, visits_in_month)`.
+
 ---
 
 ## 2. Arquitetura do Sistema (Diagramas)
@@ -155,49 +186,36 @@ flowchart TB
 
 ## 4. Stack Tecnológica & Estrutura do Repositório
 
-- **Backend & IA:** Python 3.12, FastAPI, Uvicorn, SQLAlchemy 2.0, SQLite, Pydantic v2, Anthropic SDK (ZDR), `pypdf`, `openpyxl`
-- **Frontend:** React 18, Vite, Tailwind CSS v3, Recharts, Lucide React
-- **Qualidade & CI:** `pytest`, `httpx`, `ruff`, GitHub Actions (4 jobs: backend, frontend, terraform, docker)
-- **Container & Cloud:** Docker multi-stage (ARM64 + AMD64), Docker Compose, Terraform (`oracle/oci ~> 6.0`), Caddy 2, UFW + iptables
+- **Núcleo FDE Reutilizável (`src/`):** Python 3.12, Pydantic v2 (JSON Schema estrito), Anthropic SDK (ZDR), `pypdf`, **MCP (`FastMCP`)**
+- **Backend & Web:** FastAPI, Uvicorn, SQLAlchemy 2.0, SQLite, `openpyxl`, React 18, Vite, Tailwind CSS v3, Recharts
+- **Evals, Qualidade & CI:** `evals/run_evals.py` (CLI + `pytest`), `httpx`, `ruff`, GitHub Actions (4 jobs: backend+evals, frontend, terraform, docker)
+- **Container & Cloud:** Docker multi-stage (ARM64 + AMD64), Docker Compose, Terraform (`oracle/oci ~> 6.0`), Caddy 2, `iptables-persistent`
 
 ```text
 climaforte-guardiao-pmoc/
+├── src/                               # Núcleo FDE enxuto (Single Source of Truth — zero coupling de web/DB)
+│   ├── extractor.py                   # PDF/OCR fallback + Structured Outputs + citação literal + scrub_pii()
+│   ├── rules_engine.py                # Motor 100% determinístico (datas, vigência, IPCA, franquia, exclusões)
+│   └── mcp_server.py                  # Servidor MCP (3 tools read-only p/ reuso sem reescrever UI)
+├── data/
+│   ├── synthetic/                     # PDFs sintéticos (nativos, OCR ruidoso e escaneado sem texto)
+│   └── samples/                       # CSVs de amostra + PDFs originais do piloto
+├── evals/
+│   ├── golden_dataset.json            # Golden Dataset (PDFs + IPCA/vigência + OS reais/borda)
+│   └── run_evals.py                   # Runner CLI + pytest comparando v1 Baseline vs v2 Híbrido FDE
+├── reports/
+│   └── exec_summary.md                # Relatório executivo do piloto, limitações e roadmap
 ├── backend/
 │   ├── app/
-│   │   ├── config.py                  # Settings (env, ZDR, IPCA 5,1%, fallback mock)
-│   │   ├── database.py                # SQLAlchemy 2.0 + SQLite + helpers de contagem mensal
-│   │   ├── schemas.py                 # Contratos Pydantic v2 (ContractOut, WorkOrderOut, Dashboard...)
-│   │   ├── seed_data.py               # Base ClimaForte (36 contratos, 24 IPCAs, 30 OS de Dez/26)
-│   │   ├── main.py                    # 18 endpoints REST + lifespan auto-seed + SPA static server
-│   │   └── services/
-│   │       ├── pdf_extractor.py       # Extração PDF (Claude ZDR / pypdf mock) + scrub_pii()
-│   │       ├── audit_engine.py        # Motor híbrido (Camada 1 determinística + Camada 2 NLP/LLM)
-│   │       └── exporters.py           # Relatório HTML/PDF, CSV BOM e Planilha Offline .xlsx (3 abas)
-│   ├── tests/
-│   │   ├── test_engine.py             # Testes unitários (regras, IPCA, PII scrubbing, 6 clientes)
-│   │   └── test_api.py                # Testes de integração end-to-end da API FastAPI
-│   ├── pyproject.toml                 # Configuração ruff e pytest
-│   └── requirements.txt
-├── frontend/
-│   ├── src/
-│   │   ├── api.js                     # Cliente HTTP centralizado (/api/*)
-│   │   ├── App.jsx                    # Navegação responsiva desktop/mobile
-│   │   └── components/                # ExecutiveDashboard, QuickLookup, LegalQueue, AuditAndIpca
-│   ├── vite.config.js
-│   └── package.json
-├── data/samples/                      # CSVs de amostra + 2 PDFs reais c/ PII fictício p/ teste
-├── infra/oracle-free-tier/
-│   ├── main.tf                        # Provider OCI (SecurityToken ou ApiKey), VCN, SL, VM Always Free
-│   ├── variables.tf                   # Validações de shapes Always Free e CIDR SSH
-│   ├── outputs.tf                     # IP público, comando SSH e URL da aplicação
-│   ├── terraform.tfvars.example       # Template completo de configuração
-│   ├── Caddyfile                      # Proxy reverso HTTPS automático + headers de segurança
-│   └── setup.sh                       # Bootstrap idempotente (Docker, Caddy, iptables/UFW, backup SQLite)
-├── docs/ARCHITECTURE.md               # Especificação técnica e contrato OpenAPI
-├── .github/workflows/ci.yml           # Pipeline CI (lint, pytest, build frontend, terraform, docker)
-├── Dockerfile                         # Build multi-stage ARM64/AMD64 com usuário não-root
-├── docker-compose.yml                 # Subida local em 1 comando com volume persistente
-└── .env.example
+│   │   ├── main.py                    # 18 endpoints REST + SPA static server
+│   │   ├── config.py / database.py / schemas.py / seed_data.py
+│   │   └── services/                  # Adaptadores finos p/ src/ + exporters.py (HTML/CSV/XLSX)
+│   └── tests/                         # Testes unitários e de integração FastAPI
+├── frontend/                          # Dashboard responsivo (4 visões: Beto, Vanessa, Dra. Helena, Financeiro)
+├── infra/oracle-free-tier/            # Terraform OCI Always Free + Caddy + setup.sh (swap 2 GB + iptables)
+├── .github/workflows/ci.yml           # Pipeline CI (ruff, pytest + evals, frontend build, terraform, docker)
+├── Dockerfile                         # Build multi-stage ARM64/AMD64 (appuser não-root)
+└── docker-compose.yml
 ```
 
 ---

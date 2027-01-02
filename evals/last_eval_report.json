@@ -1,0 +1,34 @@
+{
+  "reference_date": "2027-01-01",
+  "dataset_sizes": {
+    "pdf": 4,
+    "ipca": 8,
+    "service_orders": 14
+  },
+  "v1_baseline": {
+    "os_billable": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    "os_category_acc_pct": 42.9,
+    "os_amount_mae_rs": 1866.96,
+    "ipca_exact_match_pct": 12.5,
+    "citation_grounding_pct": 0.0,
+    "pii_zero_leak_pct": 25.0,
+    "scanned_ocr_flag_pct": 0.0
+  },
+  "v2_hybrid_fde": {
+    "os_billable": {
+      "precision": 100.0,
+      "recall": 100.0,
+      "f1": 100.0
+    },
+    "os_category_acc_pct": 100.0,
+    "os_amount_mae_rs": 0.0,
+    "ipca_exact_match_pct": 100.0,
+    "citation_grounding_pct": 100.0,
+    "pii_zero_leak_pct": 100.0,
+    "scanned_ocr_flag_pct": 100.0
+  }
+}
